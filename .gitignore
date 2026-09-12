@@ -1,25 +1,20 @@
-/Raw_data_mri_ct
-/.claude
-*.png
+# Data and run outputs: large, regenerable, never committed.
+/Raw_data_mri_ct/
+/qc_workspace/
+/results/
+/processed_2d/
+/model/runs/
+/model/kaggle_code/
+/model/kaggle_dataset/
+/preprocessing/registration_demo_output/
+/Preprocessing/registration_demo_output/
 
-# QC tool workspace: manifest, slice cache and generated outputs. All
-# regenerable from the dataset, and the cache alone runs to ~700 MB.
-/qc_workspace
+# Python
 __pycache__/
 *.pyc
-*.json
-*.csv
-*.jsonl
-*.yaml
-split_audit.py
-# Training runs: checkpoints, logs, sample panels. Large and regenerable.
-/model/runs
-# Packaged copy of the dataset for upload; ~1.5 GB.
-/model/kaggle_dataset
+*.egg-info/
+.venv/
+.pytest_cache/
 
-# The split and manifest are the one pair of generated files that MUST be
-# tracked: every experiment has to train and validate on the same patients or
-# the runs are not comparable to each other. The `*.json` rule above would
-# otherwise swallow splits.json silently.
-!/model/data/splits.json
-/model/kaggle_code
+# Local Claude permissions (CLAUDE.md files ARE tracked)
+/.claude/settings.local.json
