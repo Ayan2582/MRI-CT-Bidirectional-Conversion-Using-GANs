@@ -19,8 +19,7 @@ import os as _os
 
 DATA_ROOT  = _os.path.abspath(_os.path.join(
     _os.path.dirname(__file__), "..", "Raw_data_mri_ct", "Rawdata_dicom"))
-OUTPUT_DIR = _os.path.abspath(_os.path.join(
-    _os.path.dirname(__file__), "..", "processed_2d"))
+OUTPUT_DIR = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "processed_2d"))
 
 # ── Orientations to process ───────────────────────────────────────────────────
 # All three orientations will be attempted; a pair is skipped if either modality
@@ -36,7 +35,7 @@ TARGET_SPACING_MM = 1.0
 # ── Output image size ─────────────────────────────────────────────────────────
 # There is none. This pipeline does not crop, pad, or resize — slices are saved at
 # their native post-resample size, and the GAN's dataloader owns the crop decision.
-# See Preprocessing/docs/ct_pipeline_docs.md §10 for the per-region sizes that were
+# See docs/preprocessing/ct_pipeline_docs.md §10 for the per-region sizes that were
 # previously used (256 px for brain/MSK/spine, 384 px for abdomen) and why.
 
 # ── N4 bias field correction (MRI only) ───────────────────────────────────────
@@ -46,7 +45,7 @@ TARGET_SPACING_MM = 1.0
 # own brightness, which manufactures slice-to-slice steps that were not in the
 # data and destroys the very consistency the GAN needs across a stack.
 #
-# This is safe to do here even though docs/data_known_issues_docs.md §3 shows
+# This is safe to do here even though docs/preprocessing/data_known_issues_docs.md §3 shows
 # the z axis of these volumes is unreliable — that issue is CT-only. All eleven
 # MRI series measured there have exactly uniform slice spacing, and N4 only ever
 # touches MRI.
@@ -134,7 +133,7 @@ N4_CONTROL_POINTS_THROUGH_PLANE = 4
 # The method itself is registration_idea.py: with both images already at 1 mm
 # per pixel, slide the MRI over the CT a whole pixel at a time and keep the best
 # normalised mutual information. A whole-pixel slide cannot rotate, scale or
-# shear, so the three failure modes in docs/registration_gates_docs.md are not
+# shear, so the three failure modes in docs/preprocessing/registration_gates_docs.md are not
 # gated against — they cannot be expressed. There are no random numbers in it,
 # so two runs of this pipeline over the same data give the same shift.
 #

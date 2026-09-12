@@ -17,7 +17,7 @@ the full model, and a checkpoint's structure records which terms a run used.
 ## Quickstart
 
 ```bash
-pip install -r model/requirements.txt
+pip install -e ".[train]"        # or: pip install -r model/requirements.txt
 
 # 1. Build the manifest and the subject-level split (once)
 python model/scripts/make_split.py
@@ -46,18 +46,18 @@ python model/scripts/train.py --config exp2_paper.yaml --set loss.lambda_nce=0
 
 | document | read it for |
 |---|---|
-| **[docs/learn/](docs/learn/README.md)** | **thirteen documents that build every model here from the ground up** — concept, a minimal version you can run, then the repo file walked line by line |
+| **[docs/learn/](../docs/model/learn/README.md)** | **thirteen documents that build every model here from the ground up** — concept, a minimal version you can run, then the repo file walked line by line |
 
 **Running, judging and operating a training run:**
 
 | document | read it for |
 |---|---|
-| **[gan_evaluation_guide.md](docs/gan_evaluation_guide.md)** | **how to tell whether your GAN is improving** — start here |
-| [notebook_walkthrough.md](docs/notebook_walkthrough.md) | **what the Kaggle notebook does, cell by cell** — and exactly what trained |
-| [training_log_reference.md](docs/training_log_reference.md) | **every number the trainer prints**, and its healthy range |
-| [loss_function_guide.md](docs/loss_function_guide.md) | what each term does, what each λ changes |
-| [training_strategies.md](docs/training_strategies.md) | objective variants, and the six stabilisers |
-| [kaggle_workflow.md](docs/kaggle_workflow.md) | package → upload → train → resume |
+| **[gan_evaluation_guide.md](../docs/model/guides/gan_evaluation_guide.md)** | **how to tell whether your GAN is improving** — start here |
+| [notebook_walkthrough.md](../docs/model/guides/notebook_walkthrough.md) | **what the Kaggle notebook does, cell by cell** — and exactly what trained |
+| [training_log_reference.md](../docs/model/guides/training_log_reference.md) | **every number the trainer prints**, and its healthy range |
+| [loss_function_guide.md](../docs/model/guides/loss_function_guide.md) | what each term does, what each λ changes |
+| [training_strategies.md](../docs/model/guides/training_strategies.md) | objective variants, and the six stabilisers |
+| [kaggle_workflow.md](../docs/model/guides/kaggle_workflow.md) | package → upload → train → resume |
 
 ---
 
@@ -198,9 +198,11 @@ model/
 │                     CycleGAN, trainer, EMA, DiffAugment, image pool
 ├── evaluation/       region-aware metrics, run comparison
 ├── scripts/          make_split, train, smoke_test, package_for_kaggle
-├── notebooks/        kaggle_train.ipynb
-└── docs/             the six guides above, plus learn/ (13 build-it-yourself documents)
+├── notebooks/        kaggle_train.ipynb, compare_runs.ipynb
+└── regions.py        body region -> HU window, read from preprocessing/
 ```
+
+The six guides and learn/ live in [`../docs/model/`](../docs/model/).
 
 There are two dispatch points and nothing else knows a choice exists.
 `networks/builder.py` maps `model.generator.type` / `model.discriminator.type` to
@@ -226,12 +228,12 @@ the trainer or `evaluate.py` changes: the generator tiles internally.
 
 `model/data/manifest.csv` and `model/data/splits.json` are **committed on
 purpose**. Every experiment must train and validate on the same subjects or the
-comparisons between them mean nothing. (`.gitignore` carries an explicit
-negation, since `*.json` is ignored repo-wide.)
+comparisons between them mean nothing.
 
-Nothing under `Preprocessing/` or `qc_app/` is modified. `bootstrap.py` reaches
-into `pipeline_config.REGION_PROFILES` for the HU windows rather than re-typing
-them, matching the pattern in `qc_app/bootstrap.py`.
+`regions.py` reads `preprocessing.pipeline_config.REGION_PROFILES` for the HU
+windows rather than re-typing them, so there is one source of truth. It is the
+only place `model/` imports `preprocessing/`, and only `make_split.py` uses it:
+the training loop never does, which is why Kaggle needs nothing outside `model/`.
 
 ---
 

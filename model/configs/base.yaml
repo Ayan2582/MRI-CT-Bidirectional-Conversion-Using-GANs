@@ -230,7 +230,7 @@ loss:
                              # costs an extra full generator pass.
 
 # ── Stabilisers ──────────────────────────────────────────────────────────────
-# Each one fixes a specific, named failure mode. See docs/training_strategies.md.
+# Each one fixes a specific, named failure mode. See docs/model/guides/training_strategies.md.
 stabilizers:
 
   # Failure: D wins so hard its output saturates and G receives no usable
@@ -336,7 +336,7 @@ eval:
   # Bone metrics are computed on non-brain slices only. The brain CT window is
   # 0-80 HU, so every voxel above 80 HU — all bone — saturates to 1.0 and is
   # indistinguishable from bright soft tissue. Scoring bone there would be
-  # measuring a constant. See docs/gan_evaluation_guide.md.
+  # measuring a constant. See docs/model/guides/gan_evaluation_guide.md.
   bone_metrics_exclude_regions: [brain]
 
   hu_bands:                  # (name, lo_hu, hi_hu); clipped to each region's window

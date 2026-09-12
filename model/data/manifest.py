@@ -15,8 +15,8 @@ reasons, each of which this module fixes:
      which HU window produced them, and the window is per body region
      (brain 0..80, abdomen -160..240, MSK/spine -200..300). The window is
      resolved once here and written as `hu_min`/`hu_max` columns, so the
-     training loop never has to reach back into Preprocessing/ — which matters
-     because Kaggle will not have Preprocessing/ on disk.
+     training loop never has to reach back into preprocessing/ — which matters
+     because Kaggle will not have preprocessing/ on disk.
 
   3. It carries 35 columns of QC bookkeeping that training does not need.
 

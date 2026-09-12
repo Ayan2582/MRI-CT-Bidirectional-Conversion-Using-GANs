@@ -285,7 +285,7 @@ class PairedSliceDataset(Dataset):
             "mask": torch.from_numpy(np.ascontiguousarray(mask)).unsqueeze(0),
             # The HU window travels with the sample so metrics can invert to
             # Hounsfield units per-sample without a lookup table — and so the
-            # training loop never needs Preprocessing/, which Kaggle lacks.
+            # training loop never needs preprocessing/, which Kaggle lacks.
             "hu_min": torch.tensor(float(row["hu_min"])),
             "hu_max": torch.tensor(float(row["hu_max"])),
             "body_region": str(row["body_region"]),

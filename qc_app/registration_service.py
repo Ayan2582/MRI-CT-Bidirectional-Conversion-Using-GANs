@@ -4,7 +4,7 @@ registration_service.py
 Runs the EXISTING production pipeline on one series pair and caches the result.
 
 Nothing in this file implements registration. Every numerical step is a call
-into Preprocessing/, in the same order pipeline_core.process_orientation_pair
+into preprocessing/, in the same order pipeline_core.process_orientation_pair
 performs them:
 
     io_utils.load_dicom_series          series folder -> 3D volume
@@ -47,7 +47,7 @@ the repository, so this application registers per series and reviews per slice.
 
 Not using resample_mri_to_ct_grid also sidesteps its in-place mutation of the
 caller's image (an alias plus SetDirection, documented in
-docs/registration_docs.md §7.3). Nothing here writes to a loaded volume.
+docs/preprocessing/registration_docs.md §7.3). Nothing here writes to a loaded volume.
 
 The production files are not edited by any of this.
 """

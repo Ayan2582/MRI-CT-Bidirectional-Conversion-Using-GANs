@@ -9,7 +9,7 @@ based scripts it used to be compared against (registration_demo*.py,
 registration_og.py, sweep_og.py, working_regis.py) implemented a DIFFERENT
 method - ITK rigid/affine multi-start with scale gates and crop fallbacks - and
 were removed once registration_idea became the production method. Their CSVs
-are still under registration_demo_output/ and the numbers quoted below are
+are kept in docs/preprocessing/evidence/ and the numbers quoted below are
 theirs; the scripts that produced them are recoverable from git history.
 
     python -m preprocessing.sweep_idea

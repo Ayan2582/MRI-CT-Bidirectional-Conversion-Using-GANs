@@ -5,7 +5,7 @@ Where the application's files live, and which pipeline knobs the UI is allowed
 to move.
 
 Registration parameters are NOT redefined here. They are read from
-Preprocessing/pipeline_config.py so there is one source of truth: changing
+preprocessing/pipeline_config.py so there is one source of truth: changing
 REG_MAX_SPREAD_MM there changes what this tool accepts, with no second copy to
 forget about.
 """

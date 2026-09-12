@@ -4,7 +4,7 @@ A local browser tool for reviewing the output of the existing preprocessing
 pipeline, pair by pair, and deciding what goes into the training set.
 
 **It does not implement registration.** Every numerical step is a call into
-`Preprocessing/`. No file in `Preprocessing/` was modified to build this.
+`preprocessing/`. No file in `preprocessing/` was modified to build this.
 
 ---
 
@@ -142,7 +142,7 @@ each one:
 
 `resample_mri_to_ct_grid` takes an alias of its argument and then calls
 `SetDirection` on it, mutating the caller's image in place — documented in
-`docs/registration_docs.md` §7.3. The production file passes its only copy and
+`docs/preprocessing/registration_docs.md` §7.3. The production file passes its only copy and
 wears the mutation. This tool passes `sitk.Image(mri_corrected)`, a throwaway
 copy, exactly as the old demo scripts did. **The production file is not
 edited.**
@@ -459,7 +459,7 @@ What was verified during the build, on the real dataset:
 
 ## Changes to existing files
 
-**`Preprocessing/` pipeline modules: none.** `preprocess_2d.py`,
+**`preprocessing/` pipeline modules: none.** `preprocess_2d.py`,
 `pipeline_core.py`, `image_processing.py`, `registration_idea.py`,
 `io_utils.py`, `normalization.py`, `export_utils.py` and `pipeline_config.py`
 are untouched.
@@ -470,5 +470,5 @@ removed: `registration_demo*.py`, `registration_og.py`, `sweep_og.py` and
 fallbacks, a different method from the production one. `sweep_idea.py` was kept
 (it exercises `registration_idea` and reproduces the evidence cited in
 `pipeline_config.py:150`) with its one constant from the deleted files inlined.
-Their CSV outputs remain under `registration_demo_output/`, and the scripts are
+Their summary CSVs are kept in `docs/preprocessing/evidence/`, and the scripts are
 recoverable from git history.

@@ -7,7 +7,7 @@ READ THIS BEFORE TRUSTING ANY NUMBER THIS FILE PRODUCES.
 
 1. THERE IS NO SINGLE VALID "MAE IN HU" FOR THIS DATASET.
    The CT arrays were normalised to [0,1] with a HU window that depends on body
-   region (Preprocessing/pipeline_config.py:208-229):
+   region (preprocessing/pipeline_config.py:208-229):
 
        brain            0 .. 80 HU     -> 1.0 normalised unit =  80 HU
        abdomen       -160 .. 240 HU    -> 1.0 normalised unit = 400 HU

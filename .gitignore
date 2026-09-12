@@ -7,7 +7,6 @@
 /model/kaggle_code/
 /model/kaggle_dataset/
 /preprocessing/registration_demo_output/
-/Preprocessing/registration_demo_output/
 
 # Python
 __pycache__/

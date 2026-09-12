@@ -15,7 +15,7 @@ true of it that are not true of qc_workspace as it stands:
      (C:\\Users\\moham\\...). The packaged manifest carries paths relative to the
      dataset root, with forward slashes, so the same file works on Linux.
 
-  2. NO DEPENDENCY ON Preprocessing/. The HU windows that make the CT arrays
+  2. NO DEPENDENCY ON preprocessing/. The HU windows that make the CT arrays
      invertible to Hounsfield units live in pipeline_config.REGION_PROFILES,
      which will not exist on Kaggle. They are baked into the manifest as
      per-row hu_min/hu_max columns.

@@ -10,7 +10,7 @@ classification, no fallback.
 Two properties fall out of that for free:
 
   * A whole-pixel slide cannot rotate, scale or shear. The three failure modes
-    in docs/registration_gates_docs.md are not gated against here — they are
+    in docs/preprocessing/registration_gates_docs.md are not gated against here — they are
     impossible to express.
   * There are no random numbers anywhere, so running it twice gives the same
     answer.
