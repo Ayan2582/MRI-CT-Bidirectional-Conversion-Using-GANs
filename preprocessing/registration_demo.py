@@ -42,10 +42,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-import io_utils
-import image_processing as img_proc
-import normalization as norm
-import pipeline_config as cfg
+from . import io_utils
+from . import image_processing as img_proc
+from . import normalization as norm
+from . import pipeline_config as cfg
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "registration_demo_output")
 N_STARTS = 5  # multi-start attempts per transform type

@@ -12,7 +12,7 @@ were removed once registration_idea became the production method. Their CSVs
 are still under registration_demo_output/ and the numbers quoted below are
 theirs; the scripts that produced them are recoverable from git history.
 
-    python sweep_idea.py
+    python -m preprocessing.sweep_idea
 
 THE METHOD, IN FULL
 ───────────────────
@@ -55,9 +55,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-import io_utils
-import pipeline_config as cfg
-import registration_idea as idea
+from . import io_utils
+from . import pipeline_config as cfg
+from . import registration_idea as idea
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "registration_demo_output", "sweep_idea_2")
 

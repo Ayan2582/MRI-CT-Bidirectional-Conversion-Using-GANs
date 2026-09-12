@@ -22,13 +22,10 @@ you do, rerun every experiment.
 import argparse
 import logging
 import os
-import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-
-from model import bootstrap                                    # noqa: E402
-from model.data import manifest as manifest_mod                # noqa: E402
-from model.data import splits as splits_mod                    # noqa: E402
+from model import regions
+from model.data import manifest as manifest_mod
+from model.data import splits as splits_mod
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -73,7 +70,7 @@ def main(argv=None):
     df = manifest_mod.build_manifest(
         metadata_csv=metadata_csv,
         output_root=args.output_root,
-        hu_windows=bootstrap.region_windows(),
+        hu_windows=regions.region_windows(),
         drop_background=not args.keep_background,
         verify_exists=not args.no_verify,
     )

@@ -6,7 +6,7 @@ This file is the **Conductor** of the orchestra. It doesn't contain the complex 
 
 ## 🚀 The Main Flow (`main()`)
 
-When you run `python preprocess_2d.py`, the `main()` function is triggered. Here is the step-by-step logic it follows:
+When you run `python -m preprocessing.preprocess_2d`, the `main()` function is triggered. Here is the step-by-step logic it follows:
 
 1. **Parse Arguments (`parse_args`)**: 
    It reads the command-line flags (like `--skip_existing` or `--patient PA3`). It merges these with the defaults from `pipeline_config.py`.

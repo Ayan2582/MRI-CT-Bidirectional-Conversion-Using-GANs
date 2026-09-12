@@ -1,47 +1,30 @@
 """
 bootstrap.py
 ────────────
-Make the existing Preprocessing/ modules importable.
+The single place qc_app reaches into the preprocessing package.
 
-Those modules import each other by bare name (`import pipeline_config as cfg`,
-`import registration_idea as reg_idea`), so they only resolve when the
-Preprocessing directory itself is on sys.path. Rewriting them into a package
-would mean touching production files, which this application deliberately does
-not do — so the path is fixed up here instead, once, before anything else
-imports them.
-
-Import this module before any `import pipeline_core` / `import image_processing`
-anywhere in qc_app.
+This used to put Preprocessing/ on sys.path, because those modules imported
+each other by bare name and were not a package. They are now (`preprocessing/`,
+installed with `pip install -e .`), so this is a plain re-export. It is kept,
+rather than inlined into its four consumers, so there is still exactly one
+place to look when an import from the pipeline fails.
 """
 
 import os
-import sys
+import types
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-PREPROCESSING_DIR = os.path.join(REPO_ROOT, "Preprocessing")
-
-if not os.path.isdir(PREPROCESSING_DIR):
-    raise RuntimeError(
-        f"Cannot find the Preprocessing directory at {PREPROCESSING_DIR}. "
-        f"qc_app must live next to it inside the repository."
-    )
-
-if PREPROCESSING_DIR not in sys.path:
-    # Appended rather than prepended: if a name here ever collides with a
-    # stdlib or site-packages module, the established one wins, which is the
-    # safer direction for a shim.
-    sys.path.append(PREPROCESSING_DIR)
 
 
 def preprocessing_modules():
     """
     Import and return the production modules, as a single namespace object.
 
-    Centralised here so there is exactly one place that reaches into
-    Preprocessing/, and so an import failure reports which module was missing
-    rather than surfacing as a bare ImportError halfway through a request.
+    An import failure is re-raised naming the module, so it reports which one
+    was missing rather than surfacing as a bare ImportError halfway through a
+    request.
     """
-    import types
+    import importlib
 
     ns = types.SimpleNamespace()
     for attr, name in (
@@ -53,9 +36,10 @@ def preprocessing_modules():
         ("reg_idea", "registration_idea"),
     ):
         try:
-            setattr(ns, attr, __import__(name))
+            setattr(ns, attr, importlib.import_module(f"preprocessing.{name}"))
         except ImportError as e:
             raise RuntimeError(
-                f"Failed to import '{name}' from {PREPROCESSING_DIR}: {e}"
+                f"Failed to import 'preprocessing.{name}': {e}. "
+                f"Is the project installed? Run `pip install -e .` from {REPO_ROOT}."
             ) from e
     return ns

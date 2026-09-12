@@ -17,13 +17,11 @@ import logging
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-
-from model.config import load_config                        # noqa: E402
-from model.data.dataset import build_datasets               # noqa: E402
-from model.data.manifest import load_manifest               # noqa: E402
-from model.data.splits import load_split                    # noqa: E402
-from model.training.trainer import Trainer                  # noqa: E402
+from model.config import load_config
+from model.data.dataset import build_datasets
+from model.data.manifest import load_manifest
+from model.data.splits import load_split
+from model.training.trainer import Trainer
 
 
 def setup_logging(run_dir=None, level=logging.INFO):

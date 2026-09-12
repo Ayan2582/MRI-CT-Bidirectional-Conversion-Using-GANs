@@ -38,9 +38,6 @@ import json
 import logging
 import os
 import shutil
-import sys
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 logger = logging.getLogger("export")
 

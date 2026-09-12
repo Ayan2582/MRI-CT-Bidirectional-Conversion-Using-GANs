@@ -17,9 +17,9 @@ import csv # Used to write the final metadata.csv file for PyTorch.
 import logging # Used for safe console printing and writing to a log file.
 import argparse # Used to parse command-line arguments when running the script.
 
-import pipeline_config as cfg # Contains all the hardcoded settings like TARGET_SIZE and Windowing bounds.
-import io_utils # Our custom module for reading DICOM files.
-import pipeline_core # Our custom module containing the massive image processing loop.
+from . import pipeline_config as cfg # Contains all the hardcoded settings like TARGET_SIZE and Windowing bounds.
+from . import io_utils # Our custom module for reading DICOM files.
+from . import pipeline_core # Our custom module containing the massive image processing loop.
 
 def setup_logging(output_dir: str) -> logging.Logger:
     """

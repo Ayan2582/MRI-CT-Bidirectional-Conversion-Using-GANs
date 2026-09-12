@@ -43,7 +43,7 @@ outside the frame goes into its own histogram bin instead of being skipped. So a
 shift cannot improve its score by pushing awkward pixels out of view - the
 "crossing out the questions you got wrong" problem from the gates document.
 
-    python registration_idea.py CT_FILE MRI_FILE [--range 40] [--bins 32]
+    python -m preprocessing.registration_idea CT_FILE MRI_FILE [--range 40] [--bins 32]
 
 Dependencies: numpy, and pydicom for the command line only — it is imported
 inside read_dicom, so importing this module as a library does not need it.

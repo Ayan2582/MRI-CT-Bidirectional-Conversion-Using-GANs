@@ -19,7 +19,8 @@ import os as _os
 
 DATA_ROOT  = _os.path.abspath(_os.path.join(
     _os.path.dirname(__file__), "..", "Raw_data_mri_ct", "Rawdata_dicom"))
-OUTPUT_DIR = r"c:\Users\moham\mri_to_ct_preprocessing_example\processed_2d"
+OUTPUT_DIR = _os.path.abspath(_os.path.join(
+    _os.path.dirname(__file__), "..", "processed_2d"))
 
 # ── Orientations to process ───────────────────────────────────────────────────
 # All three orientations will be attempted; a pair is skipped if either modality

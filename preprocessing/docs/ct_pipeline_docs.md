@@ -313,16 +313,16 @@ ct_npy, mri_npy
 cd Preprocessing
 
 # All patients, defaults
-python preprocess_2d.py --data_root ../Raw_data_mri_ct/Rawdata_dicom --output_dir ../processed_2d
+python -m preprocessing.preprocess_2d --data_root Raw_data_mri_ct/Rawdata_dicom --output_dir processed_2d
 
 # One patient
-python preprocess_2d.py --patient PA0_Ranjeet
+python -m preprocessing.preprocess_2d --patient PA0_Ranjeet
 
 # Coarser in-plane grid — halves memory and disk, keeps the same physical FOV per pixel count
-python preprocess_2d.py --target_spacing 2.0
+python -m preprocessing.preprocess_2d --target_spacing 2.0
 
 # Keep more sparse slices
-python preprocess_2d.py --bg_fraction 0.97
+python -m preprocessing.preprocess_2d --bg_fraction 0.97
 ```
 
 CT-relevant flags: `--target_spacing` (effective), `--bg_thresh`, `--bg_fraction`, `--save_png`, `--skip_existing`, `--patient`.

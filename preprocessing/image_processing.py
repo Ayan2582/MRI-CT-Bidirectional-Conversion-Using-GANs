@@ -3,8 +3,8 @@ import logging # Used to print warnings and info to the console without crashing
 import numpy as np # Matrix and array operations.
 import SimpleITK as sitk # The industry standard library for Medical Image Processing (Simple Insight Toolkit).
 
-import pipeline_config as cfg # Where the N4 control point targets live, so they are tunable in one place.
-import registration_idea as reg_idea # The registration method itself: resample to 1 mm, slide, keep the best NMI.
+from . import pipeline_config as cfg # Where the N4 control point targets live, so they are tunable in one place.
+from . import registration_idea as reg_idea # The registration method itself: resample to 1 mm, slide, keep the best NMI.
 
 logger = logging.getLogger(__name__)
 

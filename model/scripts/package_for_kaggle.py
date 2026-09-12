@@ -33,11 +33,8 @@ import json
 import logging
 import os
 import shutil
-import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-
-from model.data.manifest import load_manifest, write_manifest    # noqa: E402
+from model.data.manifest import load_manifest, write_manifest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 logger = logging.getLogger("package")

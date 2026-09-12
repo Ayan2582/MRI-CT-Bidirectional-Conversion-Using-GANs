@@ -497,16 +497,16 @@ ct_npy, mri_npy
 cd Preprocessing
 
 # All patients, defaults
-python preprocess_2d.py --data_root ../Raw_data_mri_ct/Rawdata_dicom --output_dir ../processed_2d
+python -m preprocessing.preprocess_2d --data_root Raw_data_mri_ct/Rawdata_dicom --output_dir processed_2d
 
 # One patient, full-resolution N4 (slow but highest quality)
-python preprocess_2d.py --patient PA0_Ranjeet --n4_shrink 1
+python -m preprocessing.preprocess_2d --patient PA0_Ranjeet --n4_shrink 1
 
 # Looser background flag (fewer sparse slices get tagged is_background)
-python preprocess_2d.py --bg_fraction 0.97
+python -m preprocessing.preprocess_2d --bg_fraction 0.97
 
 # Wider MRI percentile clipping
-python preprocess_2d.py --mri_p_low 1.0 --mri_p_high 99.0
+python -m preprocessing.preprocess_2d --mri_p_low 1.0 --mri_p_high 99.0
 ```
 
 MRI-relevant flags: `--n4_shrink`, `--mri_p_low`, `--mri_p_high`, `--register_2d`, `--reg_search_mm` (§9), `--bg_thresh`, `--bg_fraction`, `--save_png`, `--skip_existing`, `--patient`.

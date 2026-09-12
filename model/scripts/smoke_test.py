@@ -22,18 +22,15 @@ import argparse
 import logging
 import os
 import shutil
-import sys
 import tempfile
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+import torch
 
-import torch                                                # noqa: E402
-
-from model.config import load_config                        # noqa: E402
-from model.data.dataset import build_datasets               # noqa: E402
-from model.data.manifest import load_manifest               # noqa: E402
-from model.data.splits import load_split                    # noqa: E402
-from model.training.trainer import Trainer                  # noqa: E402
+from model.config import load_config
+from model.data.dataset import build_datasets
+from model.data.manifest import load_manifest
+from model.data.splits import load_split
+from model.training.trainer import Trainer
 
 log = logging.getLogger("smoke")
 

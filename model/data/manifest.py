@@ -124,7 +124,7 @@ def build_manifest(metadata_csv, output_root, hu_windows, drop_background=True,
     ----------
     metadata_csv : path to qc_workspace/output/metadata.csv
     output_root  : the folder the relative paths hang off (contains CT/ and MRI/)
-    hu_windows   : {region: (win_min, win_max)}, from bootstrap.region_windows()
+    hu_windows   : {region: (win_min, win_max)}, from regions.region_windows()
     drop_background : drop rows flagged is_background by the QC tool
     verify_exists   : stat every referenced .npy. On by default — a missing file
                       surfaces here in one pass rather than as a crash at a

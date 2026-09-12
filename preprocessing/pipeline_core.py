@@ -5,10 +5,10 @@ import numpy as np # Matrix and array operations.
 import SimpleITK as sitk # Standard toolkit for reading DICOM medical images.
 
 # Import our custom, separated modules.
-import pipeline_config as cfg
-import image_processing as img_proc
-import normalization as norm
-import export_utils as export
+from . import pipeline_config as cfg
+from . import image_processing as img_proc
+from . import normalization as norm
+from . import export_utils as export
 
 def process_orientation_pair(
     ct_entry:      dict,

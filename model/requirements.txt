@@ -1,3 +1,7 @@
+# The project is now installable: `pip install -e ".[train]"` from the repo root
+# gives the same set, declared in pyproject.toml. This file is kept so existing
+# instructions still work; keep the two in step if you change a pin.
+#
 # Training dependencies for the MRI → CT pix2pix + PatchNCE model.
 #
 # numpy is pinned <2 to match the rest of the repository (qc_app/requirements.txt);

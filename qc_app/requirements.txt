@@ -1,3 +1,7 @@
+# The project is now installable: `pip install -e ".[qc]"` from the repo root
+# gives the same set, declared in pyproject.toml. This file is kept so existing
+# instructions still work; keep the two in step if you change a pin.
+#
 # Dependencies for the QC tool AND the pipeline it drives.
 #
 # The first four are the existing pipeline's own requirements - qc_app adds
