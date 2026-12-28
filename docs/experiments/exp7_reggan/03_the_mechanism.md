@@ -34,7 +34,7 @@ def generator_for_eval(self):
 ```
 
 A bare generator. No `netR`, no `stn`. And `Trainer.validate`
-(`training/trainer.py:236-254`) and `render_samples` (`:376-388`) both call it and compare
+(`training/trainer.py:243-264`) and `render_samples` (`:399-412`) both call it and compare
 `net(real_A)` against `real_B` directly.
 
 **Confirmed:** training scores `warp(G(x), φ)`; validation scores `G(x)`.

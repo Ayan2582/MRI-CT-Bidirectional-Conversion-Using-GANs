@@ -3,12 +3,12 @@
 Before any explanation: what is actually on the page. Each epoch is evidence of a
 different thing, and the sequence matters more than any single frame.
 
-First, what you are looking at. `training/trainer.py:362-407` renders the panel every
+First, what you are looking at. `training/trainer.py:381-441` renders the panel every
 `logging.sample_every: 5` epochs. Column 3 is `net(real_A)` where `net =
 generator_for_eval()` — for CycleGAN that is the **EMA shadow of `netG_A2B`**
 (`training/cyclegan.py:152-163`, `eval.use_ema: true`), i.e. MRI→CT. `netG_B2A`, `D_A`
 and `D_B` never appear. The slices are a fixed set drawn from the **paired validation
-set** (`trainer.py:335-359`), two per body region — so the "real CT" column is a
+set** (`trainer.py:354-378`), two per body region — so the "real CT" column is a
 genuine correspondence even though training saw none.
 
 ---
@@ -117,7 +117,7 @@ the generator was still visibly copying the MRI through. The entire useful progr
 run happened in seven epochs and consisted of learning to leave the image roughly alone.
 
 **And the caveat below was right, by a factor of 2.3.** The panel MAE is unmasked
-(`trainer.py:388`) and `val/mae_norm` is masked (`evaluation/metrics.py:127-135`): the
+(`trainer.py:412`) and `val/mae_norm` is masked (`evaluation/metrics.py:127-135`): the
 panel mean at epoch 199 is 0.0968 against a real `val/mae_norm` of **0.2235**. Every panel
 number in these documents is roughly half the true error. Compare trends, not levels.
 

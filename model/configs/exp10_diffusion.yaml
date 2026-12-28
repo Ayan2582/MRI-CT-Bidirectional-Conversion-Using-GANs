@@ -1,0 +1,57 @@
+# exp10 — conditional diffusion, MRI -> CT and CT -> MRI in one network.
+#
+# WHY IT IS SHARP. L1 predicts the average of all plausible targets, which is a
+# blur. Diffusion draws one plausible target instead.
+#
+# THE PRICE. A sampled image is confident even where the source says nothing, so
+# fine detail may be invented. Expect mae_norm to look worse than the pictures do:
+# a blurry average scores better on MAE than a sharp guess. Judge it on dice_bone
+# and mae_hu as well. To see what is invented, evaluate with another
+# model.generator.sample_seed and compare the panels.
+#
+# CT -> MRI IS THE HARDER DIRECTION. The training MRIs mix T1, T2 and TIRM, and
+# the model is not told which to produce, so it may choose a contrast that differs
+# from the real one and score badly for that alone.
+#
+# The new keys are declared here and not in base.yaml, for the reason given in
+# exp9_pix2pixhd.yaml.
+
+_base_: base.yaml
+
+run:
+  name: exp10_diffusion
+
+model:
+  name: diffusion
+  generator:
+    type: diffusion_unet
+    ngf: 64
+    num_downs: 4
+    channel_max: 256         # channels 64, 128, 256, 256, 256
+    n_blocks: 2              # residual blocks per resolution
+    attn_heads: 4
+    dropout_p: 0.1
+    sample_steps: 25         # network passes per image. More is slower, and
+                             # sometimes slightly cleaner
+    sample_seed: 1337        # fixed, so evaluation is reproducible
+
+loss:
+  lambda_diffusion: 1.0
+  lambda_gan: 0.0
+  lambda_l1: 0.0
+  lambda_nce: 0.0
+
+train:
+  batch_size: 4              # each pair is used in both directions, so 8 images
+  lr: 1.0e-4
+  beta1: 0.9                 # there is no adversary, so Adam's usual momentum
+  gan_warmup_epochs: 0
+  grad_clip: 1.0
+
+eval:
+  every: 10                  # one validation is 230 slices x 2 directions x 25
+                             # passes, far slower than a GAN's
+  selection_metric: bidir_mae_norm   # mean of the two directions' mae_norm
+
+logging:
+  sample_every: 10

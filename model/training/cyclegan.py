@@ -121,9 +121,9 @@ class CycleGANModel(nn.Module):
             enabled=cfg.get_path("stabilizers.diffaug.enabled", False),
             policy=cfg.get_path("stabilizers.diffaug.policy", ""))
 
-        # Only the MRI->CT generator is averaged: it is the only one validation,
-        # metrics and sample rendering ever call. Averaging G_B2A too would
-        # double the shadow's memory to shadow a network nothing evaluates.
+        # Only the MRI->CT generator is averaged: it is the one that selects
+        # best.pt. Averaging G_B2A too would double the shadow's memory, so its
+        # ct2mr_* metrics and panels come from the live weights instead.
         self.ema = None
         if cfg.get_path("stabilizers.ema.enabled", True):
             self.ema = ModelEMA(
@@ -155,8 +155,8 @@ class CycleGANModel(nn.Module):
 
         Returning this — rather than the model — is what lets Trainer.validate,
         MetricAccumulator and render_samples treat exp8 exactly like exp1. They
-        call it with a real MRI and get a synthetic CT back; that the model also
-        contains a CT->MRI generator is none of their business.
+        call it with a real MRI and get a synthetic CT back. The CT->MRI
+        generator reaches them through reverse_generator_for_eval, below.
         """
         if self.cfg.get_path("eval.use_ema", True) and self.ema is not None:
             return self.ema.module
@@ -337,3 +337,9 @@ class CycleGANModel(nn.Module):
         if self.ema is not None and "ema" in state:
             self.ema.load_state_dict(state["ema"])
         return self
+
+    # ── The other direction ──────────────────────────────────────────────────
+
+    def reverse_generator_for_eval(self):
+        """CT->MRI, live weights: only netG_A2B has an EMA shadow."""
+        return self.netG_B2A

@@ -31,6 +31,7 @@ from model.config import load_config
 from model.data.dataset import build_datasets
 from model.data.manifest import load_manifest
 from model.data.splits import load_split
+from model.evaluation.metrics import format_reverse_table
 from model.training.trainer import Trainer
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,7 @@ COMPARE_METRICS = [
     ("ssim", "max"),
     ("dice_bone", "max"),
     ("mae_band_bone", "min"),
+    ("ct2mr_mae_norm", "min"),    # bidirectional models only
 ]
 
 
@@ -154,6 +156,7 @@ def main(argv=None):
         print()
         print(f"{results['_run']}  [{results['_checkpoint']}]  split={args.split}")
         print(accumulator.format_table(results))
+        print(format_reverse_table(results))
         print()
         payload = results
     else:

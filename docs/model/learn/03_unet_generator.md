@@ -275,7 +275,7 @@ def build_generator(cfg_generator):
 Two things to note. First, the config key is **`dropout`** and the constructor
 argument is `use_dropout` — they are not the same name. Second, there are **two
 functions called `build_generator`** in this repo: this leaf one, and the dispatcher
-at `networks/builder.py:25` that chooses between `unet` and `stylegan2` and then
+at `networks/builder.py:26` that chooses between the available types and then
 calls this. Cite the right one; `13_adding_your_own.md` covers the split.
 
 ---

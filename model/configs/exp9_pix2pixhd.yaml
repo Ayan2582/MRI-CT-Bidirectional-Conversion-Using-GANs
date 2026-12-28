@@ -1,0 +1,54 @@
+# exp9 — pix2pixHD. Does re-synthesising the image beat recolouring it?
+#
+# Three things change from exp1, together, because together they are the method:
+#   generator      U-Net with skips   -> ResNet, no skips, 1/16 bottleneck
+#   discriminator  one 70 mm PatchGAN -> two, at full and half resolution
+#   reconstruction pixel L1           -> feature matching + VGG perceptual
+#
+# WHY IT MIGHT HELP. L1 against a slightly misaligned target rewards blur. Feature
+# losses tolerate small shifts better, so this may keep sharper bone edges.
+#
+# WHY IT MIGHT NOT. Nothing here measures HU directly. Read mae_hu and dice_bone,
+# not only the panels: a sharp image at the wrong intensity is the failure to
+# expect. The remedy to try is a pixel anchor:
+#     --set loss.lambda_l1=25
+#
+# The project's stabilisers (spectral norm, DiffAugment, label smoothing, EMA)
+# stay on, as in exp1-exp4. The original paper used none of them.
+#
+# Needs the ImageNet VGG19 weights: ~550 MB, downloaded once. On Kaggle, turn
+# Internet on.
+#
+# The new keys are declared here rather than in base.yaml because adding a key to
+# base.yaml changes the config hash of every existing experiment. --set still
+# accepts them when this config is the one being run.
+
+_base_: base.yaml
+
+run:
+  name: exp9_pix2pixhd
+
+model:
+  name: pix2pixhd
+  generator:
+    type: resnet_global
+    ngf: 32                  # ~46M parameters, close to the U-Net's 54M. The
+                             # paper's 64 gives ~182M, for 32 training patients.
+    num_downs: 4             # 256 -> 16 at the bottleneck
+    n_blocks: 9
+    dropout: false
+  discriminator:
+    type: multiscale
+    num_scales: 2            # the paper's 3 is for 2048 px images
+
+loss:
+  gan_mode: lsgan
+  lambda_gan: 1.0
+  lambda_l1: 0.0
+  lambda_nce: 0.0
+  lambda_feat: 10.0          # both 10.0 are the published weights
+  lambda_vgg: 10.0
+  vgg_pretrained: true       # false = random weights, for the smoke test only
+
+train:
+  gan_warmup_epochs: 0       # as published; feature matching needs D from step 1

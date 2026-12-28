@@ -352,3 +352,47 @@ class MetricAccumulator:
                      f"{results.get('n_bone_eligible', 0)} slices "
                      f"(regions excluded: {excluded} — its HU window saturates bone)")
         return "\n".join(lines)
+
+
+# ── The reverse direction, CT -> MRI ─────────────────────────────────────────
+
+class ReverseMetricAccumulator(MetricAccumulator):
+    """
+    Scores synthetic MRI. Reported under a ct2mr_ prefix.
+
+    Only the unit-free metrics apply. MRI intensity has no physical unit, so
+    mae_hu, the HU bands and bone Dice would all be numbers without a meaning.
+    """
+
+    PREFIX = "ct2mr_"
+    METRICS = ("mae_norm", "psnr", "ssim")
+
+    @torch.no_grad()
+    def update(self, pred, target, mask, regions):
+        for i, region in enumerate(regions):
+            for name in self.METRICS:
+                value = METRIC_REGISTRY[name](pred[i:i + 1], target[i:i + 1],
+                                              mask[i:i + 1], 0.0, 1.0)
+                if math.isfinite(value):
+                    self._values[name].append(value)
+                    self._by_region[name][region].append(value)
+        self._n_samples += len(regions)
+
+    def compute(self):
+        results = super().compute()
+        del results["n_bone_eligible"]
+        return {self.PREFIX + key: value for key, value in results.items()}
+
+
+def format_reverse_table(results):
+    """CT -> MRI summary, or an empty string for a one-direction model."""
+    prefix = ReverseMetricAccumulator.PREFIX
+    lines = []
+    for name in ReverseMetricAccumulator.METRICS:
+        key = prefix + name
+        if key in results:
+            regions = " ".join(f"{k.split('/')[1]}={v:.4g}"
+                               for k, v in sorted(results.items())
+                               if k.startswith(key + "/"))
+            lines.append(f"  {name:<16}{results[key]:>10.4f}   {regions}")
+    return "\n".join(["  CT -> MRI (normalised units; MRI has no HU)"] + lines) if lines else ""

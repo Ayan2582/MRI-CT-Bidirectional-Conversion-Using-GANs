@@ -19,7 +19,7 @@ It is something being *added*.
 ## 2. Why the background is unconstrained
 
 Both non-adversarial terms in exp8 go through `masked_l1`
-(`losses/builder.py:260-273`):
+(`losses/builder.py:340-353`):
 
 ```python
 per_pixel = criterion(pred, target)
@@ -50,7 +50,7 @@ small fixed-position corner artifact is translated out of position or zeroed out
 a large fraction of steps. It is close to the ideal place to hide something from this
 discriminator.
 
-Nothing in the panel MAE penalises it much either: `trainer.py:388` averages over the
+Nothing in the panel MAE penalises it much either: `trainer.py:412` averages over the
 full padded frame, so a small blob barely moves the number. The error maps show it
 plainly — look at the top-left of the epoch-199 musculoskeletal error map.
 

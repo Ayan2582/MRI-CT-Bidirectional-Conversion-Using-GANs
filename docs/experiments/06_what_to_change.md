@@ -93,7 +93,7 @@ question is what the pairing is worth, not whether CycleGAN can be made to work.
   exp7, exp8). Doc 05 §4: it blinds D to global tone, which is harmless when L1 pins
   intensity and harmful when D is the only cross-domain signal. `policy:
   translation,cutout`.
-- **Make the panel show the ROI, not the padded frame.** `trainer.py:388` averages
+- **Make the panel show the ROI, not the padded frame.** `trainer.py:412` averages
   unmasked over the full frame, so the printed MAE is diluted by background and does not
   match `val/mae_norm`. Either apply `item["mask"]` in the panel MAE or crop the panel
   to the valid region. Cosmetic, but it is what let epoch 9's copy-the-MRI output score

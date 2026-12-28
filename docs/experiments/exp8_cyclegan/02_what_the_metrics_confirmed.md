@@ -65,7 +65,7 @@ Panel musculoskeletal MAE went 0.059 → 0.070 between epochs 9 and 199, and
 improved slightly over the same span.
 
 Both are true. The panel is two fixed slices scored **unmasked** over the full padded frame
-(`training/trainer.py:388`); validation is 230 slices scored **masked**
+(`training/trainer.py:412`); validation is 230 slices scored **masked**
 (`evaluation/metrics.py:127-135`). A regression on two slices is not a regression on the
 region, and the doc should have said "these two slices" rather than "MSK".
 

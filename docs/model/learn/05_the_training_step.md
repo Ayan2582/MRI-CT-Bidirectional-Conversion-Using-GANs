@@ -258,7 +258,7 @@ multiplying it by 16 recovers most of the benefit at a fraction of the cost.
 
 ## 7. `LossPlan` — how a zero λ removes a code path
 
-`losses/builder.py:39` holds every weight and answers one kind of question:
+`losses/builder.py:40` holds every weight and answers one kind of question:
 
 ```python
 @property
@@ -295,7 +295,7 @@ silent failures loud.**
 ### One convention that is easy to misread
 
 ```python
-# losses/builder.py:55-59
+# losses/builder.py:56-60
 self.lambda_identity = float(cfg.get_path("loss.lambda_identity", 0.0))
 ```
 
@@ -307,7 +307,7 @@ nothing. See `11_cyclegan.md`.
 
 ---
 
-## 8. `masked_l1` (`losses/builder.py:260-273`)
+## 8. `masked_l1` (`losses/builder.py:340-353`)
 
 ```python
 per_pixel = criterion(pred, target)          # criterion has reduction="none"

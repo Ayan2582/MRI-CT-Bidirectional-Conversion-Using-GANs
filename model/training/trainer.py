@@ -32,7 +32,8 @@ from torch.utils.data import DataLoader
 
 from ..config import dump_config
 from ..data.dataset import to_unit_range
-from ..evaluation.metrics import MetricAccumulator
+from ..evaluation.metrics import (MetricAccumulator, ReverseMetricAccumulator,
+                                  format_reverse_table)
 from .builder import build_model
 from .pix2pix_nce import build_lr_scheduler
 
@@ -100,6 +101,7 @@ class Trainer:
         self.scaler = torch.amp.GradScaler("cuda", enabled=self.amp)
 
         self.metrics = MetricAccumulator(cfg)
+        self.reverse_metrics = ReverseMetricAccumulator(cfg)
         self.start_epoch = 0
         self.best_value = None
         self.selection_metric = cfg.get_path("eval.selection_metric", "mae_norm")
@@ -222,7 +224,7 @@ class Trainer:
             if print_every and i % print_every == 0:
                 summary = "  ".join(f"{k}={v:.4f}" for k, v in sorted(stats.items())
                                     if k in ("G_total", "G_L1", "G_GAN", "G_NCE",
-                                             "G_corr", "G_smooth", "R_flow_px",
+                                             "G_corr", "G_smooth", "R_flow_px", "G_feat", "G_VGG",
                                              "G_cycle_A", "G_cycle_B", "G_GAN_A2B",
                                              "D_total", "D_acc_real", "D_acc_fake"))
                 logger.info("  e%03d %4d/%d  %s", epoch, i, len(loader), summary)
@@ -231,11 +233,18 @@ class Trainer:
 
     # ── Validation ───────────────────────────────────────────────────────────
 
+    def _reverse_net(self):
+        """The CT -> MRI generator in eval mode, or None if the model has none."""
+        build = getattr(self.model, "reverse_generator_for_eval", None)
+        return self.model.set_eval_mode(build()) if build is not None else None
+
     @torch.no_grad()
     def validate(self, epoch, split="val"):
         net = self.model.generator_for_eval()
         self.model.set_eval_mode(net)
+        reverse = self._reverse_net()
         self.metrics.reset()
+        self.reverse_metrics.reset()
 
         amp_ctx = torch.autocast(device_type=self.device.type, enabled=self.amp)
         for batch in self.loaders[split]:
@@ -245,6 +254,7 @@ class Trainer:
 
             with amp_ctx:
                 fake_B = net(real_A)
+                fake_A = reverse(real_B) if reverse is not None else None
 
             # Metrics are defined on the stored [0,1] scale, which is also the
             # scale the HU windows invert from. float() because the SSIM
@@ -252,10 +262,19 @@ class Trainer:
             self.metrics.update(
                 to_unit_range(fake_B.float()), to_unit_range(real_B.float()),
                 mask, batch["hu_min"], batch["hu_max"], batch["body_region"])
+            if fake_A is not None:
+                self.reverse_metrics.update(
+                    to_unit_range(fake_A.float()), to_unit_range(real_A.float()),
+                    mask, batch["body_region"])
 
         results = self.metrics.compute()
         logger.info("epoch %d  %s metrics:\n%s", epoch, split,
                     self.metrics.format_table(results))
+        if reverse is not None:
+            results.update(self.reverse_metrics.compute())
+            results["bidir_mae_norm"] = 0.5 * (results["mae_norm"]
+                                               + results["ct2mr_mae_norm"])
+            logger.info("%s", format_reverse_table(results))
         return results
 
     def _update_best(self, results, epoch):
@@ -360,7 +379,11 @@ class Trainer:
 
     @torch.no_grad()
     def render_samples(self, epoch):
-        """Write an MRI | real CT | synth CT | error panel as a PNG."""
+        """
+        Write an MRI | real CT | synth CT | error panel as a PNG.
+
+        A bidirectional model gets two more columns: synth MRI and its error.
+        """
         samples = self._pick_sample_batch()
         if not samples:
             return
@@ -375,9 +398,10 @@ class Trainer:
 
         net = self.model.generator_for_eval()
         self.model.set_eval_mode(net)
+        reverse = self._reverse_net()
 
-        n = len(samples)
-        fig, axes = plt.subplots(n, 4, figsize=(12, 3 * n), squeeze=False)
+        n, n_cols = len(samples), 4 if reverse is None else 6
+        fig, axes = plt.subplots(n, n_cols, figsize=(3 * n_cols, 3 * n), squeeze=False)
         for r, item in enumerate(samples):
             real_A = item["A"].unsqueeze(0).to(self.device)
             fake_B = net(real_A)
@@ -387,14 +411,24 @@ class Trainer:
             fake = to_unit_range(fake_B.float()).squeeze().cpu().numpy()
             err = np.abs(fake - real)
 
-            for c, (img, title, kwargs) in enumerate([
+            panels = [
                 (mri, f"MRI ({item['body_region']})", dict(cmap="gray", vmin=0, vmax=1)),
                 (real, "real CT", dict(cmap="gray", vmin=0, vmax=1)),
                 (fake, "synth CT", dict(cmap="gray", vmin=0, vmax=1)),
                 # Fixed error scale: an autoscaled error map looks equally red at
                 # every epoch and hides exactly the improvement it should show.
                 (err, f"|error| (MAE {err.mean():.3f})", dict(cmap="inferno", vmin=0, vmax=0.5)),
-            ]):
+            ]
+            if reverse is not None:
+                fake_A = reverse(item["B"].unsqueeze(0).to(self.device))
+                fake_mri = to_unit_range(fake_A.float()).squeeze().cpu().numpy()
+                err_mri = np.abs(fake_mri - mri)
+                panels += [
+                    (fake_mri, "synth MRI (from CT)", dict(cmap="gray", vmin=0, vmax=1)),
+                    (err_mri, f"|MRI error| (MAE {err_mri.mean():.3f})",
+                     dict(cmap="inferno", vmin=0, vmax=0.5)),
+                ]
+            for c, (img, title, kwargs) in enumerate(panels):
                 axes[r][c].imshow(img, **kwargs)
                 axes[r][c].set_title(title, fontsize=9)
                 axes[r][c].axis("off")

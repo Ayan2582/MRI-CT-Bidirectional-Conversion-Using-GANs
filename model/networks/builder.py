@@ -18,8 +18,9 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-GENERATOR_TYPES = ("unet", "stylegan2")
-DISCRIMINATOR_TYPES = ("patchgan", "stylegan2")
+GENERATOR_TYPES = ("unet", "stylegan2", "resnet_global",
+                   "diffusion_unet")
+DISCRIMINATOR_TYPES = ("patchgan", "stylegan2", "multiscale")
 
 
 def build_generator(cfg_generator):
@@ -33,6 +34,14 @@ def build_generator(cfg_generator):
     if gen_type == "stylegan2":
         from .stylegan2 import build_stylegan2_generator
         return build_stylegan2_generator(cfg_generator)
+
+    if gen_type == "resnet_global":
+        from .pix2pixhd import build_global_generator
+        return build_global_generator(cfg_generator)
+
+    if gen_type == "diffusion_unet":
+        from .diffusion_unet import build_diffusion_unet
+        return build_diffusion_unet(cfg_generator)
 
     raise NotImplementedError(
         f"generator type '{gen_type}' is not implemented. Available: "
@@ -58,6 +67,10 @@ def build_discriminator(cfg_model, spectral, batch_size=None):
     if disc_type == "stylegan2":
         from .stylegan2 import build_stylegan2_discriminator
         return build_stylegan2_discriminator(cfg_model, spectral, batch_size)
+
+    if disc_type == "multiscale":
+        from .pix2pixhd import build_multiscale_discriminator
+        return build_multiscale_discriminator(cfg_model, spectral)
 
     raise NotImplementedError(
         f"discriminator type '{disc_type}' is not implemented. Available: "

@@ -24,6 +24,12 @@ surface, and anything added here has to implement all of it:
     state_dict() / load_state_dict(state)
     .optimizer_G, .optimizer_D (may be None), .plan, .warmup_epochs
 
+And optionally, for a model that also translates CT -> MRI:
+
+    reverse_generator_for_eval() -> nn.Module   # takes real_B, returns fake_A
+
+With it, validation adds ct2mr_* metrics and the sample panels gain two columns.
+
 Pix2PixNCEModel defines that surface, RegGANModel inherits it, and
 CycleGANModel implements it independently — which is the point of writing the
 surface down: the epoch loop drives four networks and one network through the
@@ -34,7 +40,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-MODEL_TYPES = ("pix2pix_nce", "reggan", "cyclegan")
+MODEL_TYPES = ("pix2pix_nce", "reggan", "cyclegan", "pix2pixhd",
+               "diffusion")
 
 
 def build_model(cfg, device):
@@ -58,6 +65,14 @@ def build_model(cfg, device):
     if name == "cyclegan":
         from .cyclegan import CycleGANModel
         return CycleGANModel(cfg, device)
+
+    if name == "pix2pixhd":
+        from .pix2pixhd import Pix2PixHDModel
+        return Pix2PixHDModel(cfg, device)
+
+    if name == "diffusion":
+        from .diffusion import DiffusionModel
+        return DiffusionModel(cfg, device)
 
     raise NotImplementedError(
         f"model '{name}' is not implemented. Available: {', '.join(MODEL_TYPES)}."

@@ -195,7 +195,7 @@ weight = self.plan.lambda_cycle * self.plan.lambda_identity
 `lambda_identity: 0.5` against `lambda_cycle: 10` gives an **effective weight of 5.0**.
 This is the reference CycleGAN convention, kept because every published value for it is
 quoted in those terms. Read as an absolute weight it would be twenty times weaker than
-intended and the term would do nothing at all. See `losses/builder.py:55-59` and
+intended and the term would do nothing at all. See `losses/builder.py:56-60` and
 `05_the_training_step.md` section 7.
 
 **It costs two extra generator forwards** per step, taking the total to six.
@@ -278,7 +278,7 @@ work in `qc_app/`. `model/README.md`'s ladder describes it as varying *the data*
 the same way `exp7` varies *the frame* and `exp6` varies *the architecture*.
 
 `gan_warmup_epochs: 0` because there is no paired reconstruction term to warm up on —
-`LossPlan` would refuse a non-zero value (`losses/builder.py:100-111`).
+`LossPlan` would refuse a non-zero value (`losses/builder.py:133-146`).
 
 ---
 

@@ -35,7 +35,7 @@ trainer.train()
 
 ---
 
-## 2. The epoch loop (`training/trainer.py:142-200`)
+## 2. The epoch loop (`training/trainer.py:144-202`)
 
 ```python
 for epoch in range(self.start_epoch, last_epoch):

@@ -194,7 +194,7 @@ and `R_flow_max` that appear in the log, in millimetres.
 
 ### Why the two are inseparable
 
-`LossPlan` refuses to run one without the other (`losses/builder.py:72-80`):
+`LossPlan` refuses to run one without the other (`losses/builder.py:80-88`):
 
 > The correction loss warps the prediction by a learned field before comparing it to
 > the target, and **an unpenalised field can warp almost any prediction onto almost any

@@ -10,6 +10,7 @@ Assembles the loss terms a config actually asks for.
             + lambda_smooth* ||grad phi||^2                RegGAN
             + lambda_cycle * L_L1(G_B2A(G_A2B(A)), A)      CycleGAN, both ways
             + lambda_cycle * lambda_identity * L_L1(G(x), x)   CycleGAN
+            + lambda_feat  * L_FM(D)  + lambda_vgg * L_VGG     pix2pixHD
 
 The rule this module enforces is that a zero lambda removes a term's ENTIRE code
 path, not merely its contribution. Multiplying a computed loss by 0.0 would give
@@ -60,6 +61,13 @@ class LossPlan:
         self.lambda_cycle = float(cfg.get_path("loss.lambda_cycle", 0.0))
         self.lambda_identity = float(cfg.get_path("loss.lambda_identity", 0.0))
 
+        # pix2pixHD: discriminator feature matching and VGG perceptual loss.
+        self.lambda_feat = float(cfg.get_path("loss.lambda_feat", 0.0))
+        self.lambda_vgg = float(cfg.get_path("loss.lambda_vgg", 0.0))
+
+        # Denoising loss of the bidirectional diffusion model.
+        self.lambda_diffusion = float(cfg.get_path("loss.lambda_diffusion", 0.0))
+
         self.gan_mode = cfg.get_path("loss.gan_mode", "lsgan")
 
         self.nce_layers = list(cfg.get_path("loss.nce.layers", [0, 1, 2, 3, 4]))
@@ -79,8 +87,33 @@ class LossPlan:
                 "loss.lambda_smooth (exp7_reggan.yaml uses 10.0)."
             )
 
+        if ((self.use_feat or self.use_vgg)
+                and cfg.get_path("model.name", "pix2pix_nce") != "pix2pixhd"):
+            raise ValueError(
+                "loss.lambda_feat and loss.lambda_vgg are only computed by "
+                "model.name: pix2pixhd. Any other model would silently ignore "
+                "them (see configs/exp9_pix2pixhd.yaml)."
+            )
+        if self.use_diffusion != (cfg.get_path("model.name") == "diffusion"):
+            raise ValueError(
+                "model.name: diffusion and loss.lambda_diffusion > 0 require each "
+                "other (see configs/exp10_diffusion.yaml)."
+            )
+        if self.use_diffusion and (self.use_gan or self.use_l1 or self.use_nce
+                                   or self.use_corr or self.use_cycle):
+            raise ValueError(
+                "The diffusion model trains on its denoising loss alone and would "
+                "silently ignore every other term. Set the other lambdas to 0."
+            )
+        if self.use_feat and not self.use_gan:
+            raise ValueError(
+                "loss.lambda_feat > 0 with loss.lambda_gan == 0. Feature matching "
+                "compares discriminator activations, and no discriminator is "
+                "built without an adversarial term. Set loss.lambda_feat: 0."
+            )
+
         if not (self.use_gan or self.use_l1 or self.use_nce or self.use_corr
-                or self.use_cycle):
+                or self.use_cycle or self.use_vgg or self.use_diffusion):
             raise ValueError(
                 "Every lambda is zero, so the generator has no training signal "
                 "at all. Set at least one of loss.lambda_gan, loss.lambda_l1, "
@@ -99,7 +132,9 @@ class LossPlan:
         self.gan_warmup_epochs = int(cfg.get_path("train.gan_warmup_epochs", 0))
         if self.gan_warmup_epochs > 0 and not (self.use_l1 or self.use_nce
                                                or self.use_corr
-                                               or self.use_cycle):
+                                               or self.use_cycle
+                                               or self.use_vgg
+                                               or self.use_diffusion):
             raise ValueError(
                 f"train.gan_warmup_epochs is {self.gan_warmup_epochs}, but both "
                 f"loss.lambda_l1, loss.lambda_nce, loss.lambda_corr and "
@@ -152,6 +187,20 @@ class LossPlan:
         """Identity mapping term. Only meaningful alongside the cycle term."""
         return self.use_cycle and self.lambda_identity > EPS
 
+    @property
+    def use_feat(self):
+        """pix2pixHD feature matching. Needs a discriminator to read from."""
+        return self.lambda_feat > EPS
+
+    @property
+    def use_vgg(self):
+        """False means: VGG19 is never built or downloaded."""
+        return self.lambda_vgg > EPS
+
+    @property
+    def use_diffusion(self):
+        return self.lambda_diffusion > EPS
+
     def describe(self):
         """One-line human summary, logged at startup and written into the run dir."""
         parts = []
@@ -167,6 +216,12 @@ class LossPlan:
             if self.use_identity:
                 parts.append(f"{self.lambda_cycle * self.lambda_identity:g}"
                              f"*L_identity")
+        if self.use_diffusion:
+            parts.append(f"{self.lambda_diffusion:g}*L_denoising(v)")
+        if self.use_feat:
+            parts.append(f"{self.lambda_feat:g}*L_feature_matching")
+        if self.use_vgg:
+            parts.append(f"{self.lambda_vgg:g}*L_VGG")
         if self.use_nce:
             parts.append(f"{self.lambda_nce:g}*L_PatchNCE"
                          f"(layers={self.nce_layers}, patches={self.num_patches})")
@@ -188,6 +243,19 @@ class LossPlan:
         if self.use_cycle:
             return ("CycleGAN (unpaired)" if self.use_identity
                     else "CycleGAN (unpaired, no identity term)")
+
+        if self.use_diffusion:
+            return "conditional diffusion (MRI <-> CT)"
+
+        if self.use_feat or self.use_vgg:
+            name = "pix2pixHD"
+            if not self.use_gan:
+                name += ", no adversary"
+            elif not self.use_feat:
+                name += ", no feature matching"
+            if not self.use_vgg:
+                name += ", no VGG"
+            return name + (" + L1" if self.use_l1 else "")
 
         # RegGAN is identified by its correction term, not by its lambdas'
         # ratios, so it is tested before everything else.
@@ -236,6 +304,18 @@ def build_losses(cfg):
     if plan.use_gan:
         from .gan_loss import build_gan_loss
         modules["gan"] = build_gan_loss(cfg)
+        if cfg.get_path("model.discriminator.type", "patchgan") == "multiscale":
+            from .pix2pixhd import MultiscaleGANLoss
+            modules["gan"] = MultiscaleGANLoss(modules["gan"])
+
+    if plan.use_feat:
+        from .pix2pixhd import FeatureMatchingLoss
+        modules["feat"] = FeatureMatchingLoss()
+
+    if plan.use_vgg:
+        from .pix2pixhd import VGGPerceptualLoss
+        modules["vgg"] = VGGPerceptualLoss(
+            pretrained=bool(cfg.get_path("loss.vgg_pretrained", True)))
 
     if plan.use_l1 or plan.use_corr or plan.use_cycle:
         # `or plan.use_corr` because RegGAN's correction term is itself a masked

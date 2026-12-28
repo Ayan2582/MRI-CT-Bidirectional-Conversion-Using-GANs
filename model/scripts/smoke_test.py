@@ -105,6 +105,23 @@ CYCLEGAN_OVERRIDES = BASE_OVERRIDES + [
 ]
 
 
+# pix2pixHD: random VGG weights, so the test needs no 550 MB download.
+PIX2PIXHD_OVERRIDES = BASE_OVERRIDES + [
+    "model.generator.num_downs=3",
+    "model.generator.n_blocks=2",
+    "loss.vgg_pretrained=false",
+]
+
+
+DIFFUSION_OVERRIDES = [o for o in BASE_OVERRIDES
+                       if not o.startswith(("model.generator.num_downs",))] + [
+    "model.generator.num_downs=3",
+    "model.generator.channel_max=32",
+    "model.generator.n_blocks=1",
+    "model.generator.sample_steps=3",
+]
+
+
 def _tiny_datasets(cfg, n_train=20, n_val=8):
     """Cut the real data down to a handful of slices, keeping region variety."""
     manifest = load_manifest(cfg.data.manifest)
@@ -591,6 +608,156 @@ def check_cyclegan(out_root):
     return True
 
 
+def check_pix2pixhd(out_root):
+    """pix2pixHD: feature losses reach G, structure is honest, resume is exact."""
+    log.info("─" * 70)
+    log.info("CHECK 7: pix2pixHD — multi-scale D, feature matching, VGG loss")
+    from model.training.builder import build_model
+
+    path = "model/configs/exp9_pix2pixhd.yaml"
+
+    # ── 7a. Unsupported combinations are refused by name ─────────────────────
+    for bad in ("loss.lambda_nce=1", "stabilizers.r1.enabled=true",
+                "model.discriminator.type=patchgan", "model.name=pix2pix_nce",
+                "loss.lambda_gan=0"):
+        try:
+            build_model(load_config(path, PIX2PIXHD_OVERRIDES + [bad]),
+                        torch.device("cpu"))
+        except ValueError:
+            continue
+        raise AssertionError(f"exp9 with {bad} should be refused")
+    log.info("PASS  unsupported settings are refused at construction")
+
+    # ── 7b. The two feature losses ───────────────────────────────────────────
+    model = build_model(load_config(path, PIX2PIXHD_OVERRIDES), torch.device("cpu"))
+    a, b = model._paired_augment(torch.ones(2, 2, 64, 64), torch.ones(2, 2, 64, 64))
+    assert torch.equal(a, b), "feature matching augments real and fake differently"
+
+    real = torch.rand(2, 1, 64, 64) * 2 - 1
+    mask = torch.zeros(2, 1, 64, 64)
+    mask[..., 16:48, 16:48] = 1.0
+    vgg = model.criteria["vgg"]
+    assert vgg(real, real, mask).item() == 0.0, "VGG loss of identical images is not 0"
+    assert vgg(torch.where(mask > 0, real, -real), real, mask).item() < 1e-6, (
+        "VGG loss is scoring padding")
+    fake = (-real).requires_grad_(True)
+    vgg(fake, real, mask).backward()
+    assert fake.grad.abs().sum() > 0, "no VGG gradient reaches the generated image"
+    log.info("PASS  paired augmentation matches; VGG ignores padding and has a gradient")
+
+    # ── 7c. A real run, its structure, and resume ────────────────────────────
+    cfg = load_config(path, PIX2PIXHD_OVERRIDES + ["run.name=smoke_hd_straight"])
+    straight, best_straight = _run(cfg, out_root, epochs=2)
+    state = torch.load(os.path.join(out_root, "smoke_hd_straight", "checkpoints",
+                                    "last.pt"),
+                       map_location="cpu", weights_only=False)["model"]
+    assert "netD" in state, "exp9: no discriminator in the checkpoint"
+    for key in ("netF", "optimizer_F", "netR", "vgg"):
+        assert key not in state, f"exp9: '{key}' should not be in the checkpoint"
+    with open(os.path.join(out_root, "smoke_hd_straight", "metrics.csv"),
+              encoding="utf-8") as fh:
+        header = fh.readline().strip().split(",")
+    for column in ("train/G_feat", "train/G_VGG", "train/G_GAN", "train/D_total"):
+        assert column in header, f"'{column}' never reached metrics.csv"
+    assert "train/G_L1" not in header, "G_L1 logged by a run whose lambda_l1 is 0"
+    log.info("PASS  %-24s nickname=%r", "exp9_pix2pixhd", state["loss_plan"]["nickname"])
+
+    cfg = load_config(path, PIX2PIXHD_OVERRIDES + ["run.name=smoke_hd_resumed"])
+    _run(cfg, out_root, epochs=2, stop_after_epoch=1)
+    cfg = load_config(path, PIX2PIXHD_OVERRIDES + ["run.name=smoke_hd_resumed"])
+    resumed, best_resumed = _run(cfg, out_root, resume="auto", epochs=2)
+    assert abs(best_straight - best_resumed) < 1e-6, "pix2pixHD resume diverged"
+    for name in ("netG", "netD"):
+        want = getattr(straight.model, name).state_dict()
+        got = getattr(resumed.model, name).state_dict()
+        for key in want:
+            assert torch.allclose(want[key], got[key], atol=1e-6), (
+                f"{name}.{key} differs after a resume")
+    log.info("PASS  resumed pix2pixHD run matches the uninterrupted one")
+
+    # ── 7d. A zero lambda removes the term ───────────────────────────────────
+    model = build_model(load_config(path, PIX2PIXHD_OVERRIDES + [
+        "loss.lambda_vgg=0", "loss.lambda_feat=0"]), torch.device("cpu"))
+    assert not {"vgg", "feat"} & set(model.criteria), "a zero lambda still built its loss"
+    log.info("PASS  zero lambda_vgg / lambda_feat build nothing")
+    return True
+
+
+def check_diffusion(out_root):
+    """Diffusion: the sampler is right, and both directions reach the results."""
+    log.info("─" * 70)
+    log.info("CHECK 8: diffusion — sampler maths, both directions, exact resume")
+    from model.networks.diffusion_unet import (CT_TO_MRI, MRI_TO_CT,
+                                               DiffusionSampler, alpha_sigma)
+    from model.training.builder import build_model
+
+    path = "model/configs/exp10_diffusion.yaml"
+
+    # ── 8a. With a perfect denoiser the sampler must return the target ───────
+    truth = torch.rand(2, 1, 32, 32) * 2 - 1
+
+    class Oracle(torch.nn.Module):
+        def forward(self, x_t, source, t, direction):
+            alpha, sigma = alpha_sigma(t)
+            return (alpha * x_t - truth) / sigma
+
+    out = DiffusionSampler(Oracle(), MRI_TO_CT, steps=5)(torch.zeros_like(truth))
+    assert torch.allclose(out, truth, atol=1e-4), "the sampler does not invert v"
+    log.info("PASS  sampler recovers the target from a perfect denoiser")
+
+    # ── 8b. Unsupported combinations are refused ─────────────────────────────
+    for bad in ("loss.lambda_l1=100", "loss.lambda_gan=1", "model.name=pix2pix_nce",
+                "loss.lambda_diffusion=0", "model.generator.type=unet"):
+        try:
+            build_model(load_config(path, DIFFUSION_OVERRIDES + [bad]),
+                        torch.device("cpu"))
+        except ValueError:
+            continue
+        raise AssertionError(f"exp10 with {bad} should be refused")
+    log.info("PASS  unsupported settings are refused at construction")
+
+    # ── 8c. A real run reports both directions ───────────────────────────────
+    extra = DIFFUSION_OVERRIDES + ["logging.sample_every=2"]
+    straight, _ = _run(load_config(path, extra + ["run.name=smoke_diff"]),
+                       out_root, epochs=2)
+    run_dir = os.path.join(out_root, "smoke_diff")
+    state = torch.load(os.path.join(run_dir, "checkpoints", "last.pt"),
+                       map_location="cpu", weights_only=False)["model"]
+    for key in ("netD", "optimizer_D", "netF"):
+        assert key not in state, f"exp10: '{key}' should not be in the checkpoint"
+    with open(os.path.join(run_dir, "metrics.csv"), encoding="utf-8") as fh:
+        header = fh.readline().strip().split(",")
+    for column in ("val/mae_norm", "val/mae_hu", "val/ct2mr_mae_norm",
+                   "val/ct2mr_ssim", "val/bidir_mae_norm",
+                   "train/G_diff_mr2ct", "train/G_diff_ct2mr"):
+        assert column in header, f"'{column}' never reached metrics.csv"
+    assert "val/ct2mr_mae_hu" not in header, "HU was reported for a synthetic MRI"
+    assert os.listdir(os.path.join(run_dir, "samples")), "no sample panel was written"
+
+    forward = straight.model.generator_for_eval()
+    reverse = straight.model.reverse_generator_for_eval()
+    assert (forward.direction, reverse.direction) == (MRI_TO_CT, CT_TO_MRI)
+    source = torch.rand(1, 1, 64, 64)
+    before = torch.get_rng_state()
+    first = straight.model.set_eval_mode(forward)(source)
+    assert torch.equal(first, forward(source)), "sampling is not reproducible"
+    assert torch.equal(before, torch.get_rng_state()), (
+        "sampling consumed the training RNG, so validating would change training")
+    log.info("PASS  CT and MRI metrics and panel written; sampling is reproducible")
+
+    # ── 8d. Resume ───────────────────────────────────────────────────────────
+    _run(load_config(path, extra + ["run.name=smoke_diff_resumed"]), out_root,
+         epochs=2, stop_after_epoch=1)
+    resumed, _ = _run(load_config(path, extra + ["run.name=smoke_diff_resumed"]),
+                      out_root, resume="auto", epochs=2)
+    want, got = straight.model.netG.state_dict(), resumed.model.netG.state_dict()
+    for key in want:
+        assert torch.allclose(want[key], got[key], atol=1e-6), (
+            f"netG.{key} differs after a resume")
+    log.info("PASS  resumed diffusion run matches the uninterrupted one")
+    return True
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="CPU smoke test for the model wiring")
     parser.add_argument("--quick", action="store_true", help="wiring check only")
@@ -609,7 +776,8 @@ def main(argv=None):
         checks = [check_wiring]
         if not args.quick:
             checks += [check_modularity, check_resume, check_stylegan2,
-                       check_reggan, check_cyclegan]
+                       check_reggan, check_cyclegan, check_pix2pixhd,
+                       check_diffusion]
         for check in checks:
             check(out_root)
 

@@ -30,7 +30,7 @@ the third.
 ### Both dispatchers are deliberately dumb
 
 ```python
-# networks/builder.py:25-40
+# networks/builder.py:26-49
 def build_generator(cfg_generator):
     gen_type = cfg_generator.get("type", "unet")
 
@@ -41,6 +41,14 @@ def build_generator(cfg_generator):
     if gen_type == "stylegan2":
         from .stylegan2 import build_stylegan2_generator
         return build_stylegan2_generator(cfg_generator)
+
+    if gen_type == "resnet_global":
+        from .pix2pixhd import build_global_generator
+        return build_global_generator(cfg_generator)
+
+    if gen_type == "diffusion_unet":
+        from .diffusion_unet import build_diffusion_unet
+        return build_diffusion_unet(cfg_generator)
 
     raise NotImplementedError(
         f"generator type '{gen_type}' is not implemented. Available: "
@@ -101,7 +109,7 @@ Two entries repay attention:
 which for CycleGAN is `netG_A2B`'s EMA shadow, and for everything else is `netG`'s. The
 trainer never has to know there was a second generator.
 
-**`.optimizer_G` / `.optimizer_D`** exist because `training/trainer.py:93-95` builds
+**`.optimizer_G` / `.optimizer_D`** exist because `training/trainer.py:94-96` builds
 exactly two LR schedulers from them. CycleGAN chains two networks into each optimizer
 (`11_cyclegan.md` section 4) specifically so those attributes keep meaning what the
 trainer expects.

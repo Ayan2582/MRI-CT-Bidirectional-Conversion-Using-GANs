@@ -76,6 +76,8 @@ Run in order. Each answers exactly one question; each is one config file.
 | 6 | `exp6_stylegan2_fitted` | 1 | 100 | 1 | 0 | StyleGAN2 | does the architecture beat the U-Net? |
 | 7 | `exp7_reggan` | 1 | **0** | 0 | **100** | U-Net + PatchGAN + R | how much residual misalignment is there, and does correcting it help? |
 | 8 | `exp8_cyclegan` | 1 | **0** | 0 | 0 | 2×U-Net + 2×PatchGAN | what is the pairing worth? (λ_cycle 10, λ_idt 0.5) |
+| 9 | `exp9_pix2pixhd` | 1 | **0** | 0 | 0 | ResNet + 2-scale PatchGAN | does pix2pixHD beat pix2pix? (λ_feat 10, λ_vgg 10) |
+| 10 | `exp10_diffusion` | 0 | 0 | 0 | 0 | conditional diffusion U-Net | is sampling sharper than regressing, in **both** directions? |
 
 **0–4 vary the objective on one fixed architecture. 5 and 6 change the
 architecture instead. 7 changes neither — it changes the *frame the loss is
@@ -130,6 +132,25 @@ what makes exp8 comparable to anything at all. Read the sample panels as well as
 the metrics: cycle consistency is satisfiable by a generator that produces a
 plausible CT of the *wrong* anatomy, and in the metrics that failure is
 indistinguishable from ordinary blur.
+
+**exp9 changes the whole recipe at once**: generator, discriminator and
+reconstruction loss, because together they are pix2pixHD. Feature matching and a
+VGG perceptual loss replace L1, so nothing measures HU directly. Judge it on
+`mae_hu` and `dice_bone` as well as sharpness, and try
+`--set loss.lambda_l1=25` if intensities drift. It downloads ~550 MB of ImageNet
+VGG19 weights on first use, so a Kaggle session needs Internet on. Those weights
+are not saved in checkpoints.
+
+**exp10 is the only non-GAN generative model, and it runs both ways.** One
+denoiser learns MRI → CT and CT → MRI together. It samples a plausible image
+instead of predicting an average, so it is sharp, and for the same reason it can
+invent detail and tends to score worse on `mae_norm` than it looks. `best.pt` is
+chosen on `bidir_mae_norm`, the mean of the two directions.
+
+**Bidirectional results.** exp8 and exp10 also report `ct2mr_mae_norm`,
+`ct2mr_psnr` and `ct2mr_ssim`, and their sample panels have six columns: MRI, real
+CT, synth CT, error, synth MRI, error. There is no HU metric for MRI. The other
+experiments only learn MRI → CT.
 
 ---
 
@@ -187,15 +208,17 @@ correct source.
 
 ```
 model/
-├── configs/          base.yaml + the nine experiments (deltas only)
+├── configs/          base.yaml + the eleven experiments (deltas only)
 ├── data/             manifest, subject-level split, PairedSliceDataset,
 │                     UnpairedSliceDataset (exp8 only)
 ├── networks/         builder (type dispatch), U-Net with tappable encoder,
 │                     PatchGAN, StyleGAN2 G+D, PatchSampleF, tiled inference,
-│                     RegistrationUNet + SpatialTransformer
-├── losses/           GAN variants, PatchNCE, flow smoothness, the loss plan
+│                     RegistrationUNet + SpatialTransformer, pix2pixHD G+D,
+│                     diffusion U-Net + sampler
+├── losses/           GAN variants, PatchNCE, flow smoothness, feature matching
+│                     + VGG (pix2pixHD), the loss plan
 ├── training/         builder (model dispatch), composite model, RegGAN,
-│                     CycleGAN, trainer, EMA, DiffAugment, image pool
+│                     CycleGAN, pix2pixHD, diffusion, trainer, EMA, DiffAugment, image pool
 ├── evaluation/       region-aware metrics, run comparison
 ├── scripts/          make_split, train, smoke_test, package_for_kaggle
 ├── notebooks/        kaggle_train.ipynb, compare_runs.ipynb
